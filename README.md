@@ -62,7 +62,8 @@ does not disturb the others.
 | `notes list [--tag T] [--limit N] [--json]` | list notes, pinned first |
 | `notes show [<id or part of a title>] [--raw] [--json] [--no-pick]` | show one note |
 | `notes search <query> [--json]` | full-text search |
-| `notes tags [--json]` | tags with note counts |
+| `notes tags [--json]` | list tags with note counts |
+| `notes tags create <name> [--color <hex>]` | create a tag - its own command, never a side effect of a note |
 | `notes edit [<id>] [--editor E] [--content-file F] [--dry-run]` | edit in `$EDITOR`, never clobbers |
 | `notes create --title T --body-file F [--tag t]... [--task "..."]... [--format {markdown,groff}] [--json]` | new note |
 | `notes append ID --body-file F [--json]` | add text at the end |
@@ -78,7 +79,10 @@ does not disturb the others.
 `--body-file -` reads the text from stdin. `--tag` and `--task` repeat; each `--task`
 adds a `- [ ] item` line to the end of the content. Tag names are resolved to ids
 through the API. `append`, `prepend`, `set` and `restore` send title and content only,
-never tags. If the server's versions endpoint returns no `version_id` field, `restore`
+never tags, and a note never creates one: tags are made with `notes tags create`, which refuses a
+name that would duplicate an existing tag (ignoring case, spaces, punctuation, word order, or - for
+names of 6+ characters - character order), so `3d printing`, `3dprinting` and `printing 3d` cannot
+become three tags. If the server's versions endpoint returns no `version_id` field, `restore`
 prints the versions as JSON and points you at `notes set`.
 
 ### groff notes

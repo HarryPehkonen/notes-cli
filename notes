@@ -229,7 +229,8 @@ def find_tag_id(client, name):
     for t in all_tags(client):
         if (t.get("name") or "").lower() == name.lower():
             return t["id"]
-    raise NotesError(f"no tag named {name!r} (see `notes tags`)")
+    raise NotesError(f"no tag named {name!r} - tags are created deliberately, never "
+                     f"by using them: notes tags create {name!r}  (see `notes tags`)")
 
 
 def resolve(client, which):
@@ -292,7 +293,65 @@ def cmd_search(client, args):
     return 0
 
 
+def _tag_shape(name):
+    """A tag name in the forms that make near-duplicates comparable."""
+    lowered = (name or "").lower()
+    tokens = [tok for tok in re.split(r"[^a-z0-9]+", lowered) if tok]
+    collapsed = "".join(tokens)
+    return collapsed, tuple(sorted(tokens)), "".join(sorted(collapsed))
+
+
+def existing_tag_like(client, name):
+    """The tag this name would duplicate, and how, or (None, "").
+
+    Creation is meant to be a deliberate act, and this is why: a tag typed
+    twice, or typed as `printing 3d` beside an existing `3d printing`, is how a
+    tag list fills up with near-duplicates. Rules, strictest first:
+
+      - the same name, ignoring case and surrounding space;
+      - the same letters and digits, ignoring spaces and punctuation;
+      - the same words in another order;
+      - the same characters in another order, when the name is long enough
+        (6+) that a real anagram is implausible - `art` beside `rat` passes.
+    """
+    want_collapsed, want_tokens, want_chars = _tag_shape(name)
+    for tag in all_tags(client):
+        have = tag.get("name") or ""
+        if have.strip().lower() == (name or "").strip().lower():
+            return tag, "already exists"
+        have_collapsed, have_tokens, have_chars = _tag_shape(have)
+        if want_collapsed and want_collapsed == have_collapsed:
+            return tag, "is the same name without the spaces or punctuation"
+        if want_tokens and want_tokens == have_tokens:
+            return tag, "is the same words in another order"
+        if len(want_chars) >= 6 and want_chars == have_chars:
+            return tag, "is the same characters in another order"
+    return None, ""
+
+
+def cmd_tag_create(client, args):
+    """Create a tag. Deliberately its own command: never a side effect of a note."""
+    name = (getattr(args, "name", None) or "").strip()
+    if not name:
+        raise NotesError("usage: notes tags create <name> [--color #rrggbb]")
+    twin, why = existing_tag_like(client, name)
+    if twin:
+        raise NotesError(f"tag {twin.get('name')!r} (id {twin.get('id')}) {why} - "
+                         f"not creating {name!r} (see `notes tags`)")
+    body = {"name": name}
+    if getattr(args, "color", None):
+        body["color"] = args.color
+    created = client.request("POST", "/tags", body=body) or {}
+    if getattr(args, "json", None):
+        emit_json(client, created, args.json)
+        return 0
+    print(f"created tag {created.get('name')!r} (id {created.get('id')})")
+    return 0
+
+
 def cmd_tags(client, args):
+    if getattr(args, "action", "list") == "create":
+        return cmd_tag_create(client, args)
     tags = all_tags(client)
     if args.json:
         emit_json(client, tags, args.json)
@@ -714,7 +773,11 @@ def build_parser():
     ep.add_argument("-q", "--quiet", action="store_true", help="no progress line on stderr")
     ep.set_defaults(func=cmd_edit)
 
-    tp = sub.add_parser("tags", help="list tags with note counts")
+    tp = sub.add_parser("tags", help="list tags, or create one: tags create <name>")
+    tp.add_argument("action", nargs="?", choices=("list", "create"), default="list",
+                    help="list (the default), or create")
+    tp.add_argument("name", nargs="?", help="the tag name, when creating")
+    tp.add_argument("--color", help="hex colour for a new tag, like #667eea")
     add_json_flags(tp)
     tp.set_defaults(func=cmd_tags)
 
@@ -764,7 +827,7 @@ def build_parser():
     return p
 
 
-VERSION = "1.2.2"
+VERSION = "1.3.0"
 
 
 def main(argv=None):

@@ -40,7 +40,8 @@ reads _auth.work.json_.
 	Create a note. The body is read from the file, or from stdin with _-_.
 	Each *--task* appends a _- [ ] item_ line. *--format groff* makes the
 	body raw groff source instead of markdown - the note's format is fixed at
-	creation and is never changed afterwards.
+	creation and is never changed afterwards. Each *--tag* names a tag that
+	already exists - create one with *tags create*; a note never creates a tag.
 
 *edit* [<id>] [--editor <cmd>] [--content-file <file>] [--dry-run]
 	Edit a note's content in the editor; never clobbers - a note that changed
@@ -68,6 +69,23 @@ reads _auth.work.json_.
 
 *tags*
 	List tags with note counts.
+
+*tags create* <name> [--color <hex>]
+	Create a tag. Tag creation is deliberately its own command and never a side
+	effect of creating a note, because a tag typed while writing - twice, or typed
+	as _printing 3d_ beside an existing _3d printing_ - is how a tag list fills up
+	with near-duplicates. *tags create* refuses a name that would duplicate an
+	existing tag, and says which one:
+
+	- the same name, ignoring case and surrounding space;
+	- the same letters and digits, ignoring spaces and punctuation
+	  (_3dprinting_ beside _3d printing_);
+	- the same words in another order (_printing 3d_);
+	- the same characters in another order, for names of 6 characters or more
+	  (_printing3d_) - short names, where a real anagram is plausible, pass.
+
+	Nothing is sent when a name is refused. *--color* is a hex colour like
+	_#667eea_; the server assigns one when it is omitted.
 
 *version*
 	Print the client version.
