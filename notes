@@ -211,8 +211,13 @@ def show_note(note, raw=False):
     print(content)
 
 
-def notes_of(client, limit=None):
-    data = client.get("/notes", {"limit": limit} if limit else None)
+def notes_of(client, limit=None, note_format=None):
+    params = {}
+    if limit:
+        params["limit"] = limit
+    if note_format:
+        params["format"] = note_format
+    data = client.get("/notes", params or None)
     if isinstance(data, dict):
         return data.get("notes") or []
     return data or []
@@ -249,11 +254,13 @@ def resolve(client, which):
 # ------------------------------------------------------------------ commands
 
 def cmd_list(client, args):
+    fmt = args.format
     if args.tag:
-        data = client.get(f"/tags/{find_tag_id(client, args.tag)}/notes") or []
+        params = {"format": fmt} if fmt else None
+        data = client.get(f"/tags/{find_tag_id(client, args.tag)}/notes", params) or []
         notes = data if isinstance(data, list) else (data.get("notes") or [])
     else:
-        notes = notes_of(client, args.limit)
+        notes = notes_of(client, args.limit, fmt)
     if args.json:
         emit_json(client, notes, args.json)
         return 0
@@ -262,7 +269,8 @@ def cmd_list(client, args):
         return 0
     for n in notes:
         print(one_line(n))
-    print(f"\n{len(notes)} note(s)" + (f", tag {args.tag!r}" if args.tag else ""))
+    suffix = (f", tag {args.tag!r}" if args.tag else "") + (f", format {fmt}" if fmt else "")
+    print(f"\n{len(notes)} note(s)" + suffix)
     return 0
 
 
@@ -744,6 +752,8 @@ def build_parser():
     lp = sub.add_parser("list", aliases=["ls"], help="list notes (pinned first)")
     lp.add_argument("--tag", help="only notes carrying this tag")
     lp.add_argument("--limit", type=int, default=20, help="how many to fetch (default 20)")
+    lp.add_argument("--format", choices=("markdown", "groff"),
+                    help="only notes stored in this format")
     add_json_flags(lp)
     lp.set_defaults(func=cmd_list)
 

@@ -26,6 +26,9 @@ reads _auth.work.json_.
 
 *list*, *ls*
 	List notes, pinned first. *--tag* filters by tag; *--limit* caps the page.
+	*--format* {markdown,groff} keeps only notes stored in that format. The
+	format is a column on the note, so this filter cannot drift away from the
+	truth the way a tag that merely restates it would.
 
 *show* [<which>], *get* [<which>]
 	Show one note, by id or unique title substring. With no argument, pick one

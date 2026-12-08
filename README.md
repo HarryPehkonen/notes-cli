@@ -59,7 +59,7 @@ does not disturb the others.
 
 | command | what it does |
 |---|---|
-| `notes list [--tag T] [--limit N] [--json]` | list notes, pinned first |
+| `notes list [--tag T] [--limit N] [--format F] [--json]` | list notes, pinned first; `--format` filters by stored format |
 | `notes show [<id or part of a title>] [--raw] [--json] [--no-pick]` | show one note |
 | `notes search <query> [--json]` | full-text search |
 | `notes tags [--json]` | list tags with note counts |
